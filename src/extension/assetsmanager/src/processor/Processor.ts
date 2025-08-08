@@ -201,6 +201,23 @@ module RES.processor {
     }
 
     /**
+     * ASTC KTX Processor: require runtime ASTC support, otherwise reject immediately.
+     */
+    export const ASTCKTXProcessor: Processor = {
+        onLoadStart(host, resource) {
+            const supported = (egret.Capabilities as any).supportedCompressedTexture && (egret.Capabilities as any).supportedCompressedTexture.astc === true;
+            if (!supported) {
+                throw new ResourceManagerError(2007);
+            }
+            // Reuse generic KTX path
+            return KTXTextureProcessor.onLoadStart(host, resource);
+        },
+        onRemoveStart(host, resource) {
+            return KTXTextureProcessor.onRemoveStart(host, resource);
+        }
+    }
+
+    /**
     * 
     */
     export function makeEtc1SeperatedAlphaResourceInfo(resource: ResourceInfo): ResourceInfo {
@@ -692,6 +709,7 @@ module RES.processor {
         "mergeJson": MergeJSONProcessor,
         "legacyResourceConfig": LegacyResourceConfigProcessor,
         "ktx": KTXTextureProcessor,
+        "astc.ktx": ASTCKTXProcessor,
         "etc1.ktx": ETC1KTXProcessor,
         "pvrtc.ktx": KTXTextureProcessor,
         "ttf": TTFProcessor

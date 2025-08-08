@@ -269,6 +269,7 @@ namespace egret.web {
         private _supportedCompressedTextureInfo: SupportedCompressedTextureInfo[] = [];
         public pvrtc: any;
         public etc1: any;
+        public astc: any;
         private _buildSupportedCompressedTextureInfo(/*gl: WebGLRenderingContext, compressedTextureExNames: string[],*/ extensions: any[]): SupportedCompressedTextureInfo[] {
             // if (compressedTextureExNames.length === 0) {
             //     return [];
@@ -291,7 +292,8 @@ namespace egret.web {
                     info.supportedFormats.push([key, extension[key]]);
                 }
                 //
-                if (DEBUG) {
+                // Debug logging guarded by engine debug flag if available
+                if ((egret as any).DEBUG) {
                     if (info.supportedFormats.length === 0) {
                         console.error('buildSupportedCompressedTextureInfo failed = ' + extension.name);
                     }
@@ -349,17 +351,24 @@ namespace egret.web {
                 this.etc1.name = 'WEBGL_compressed_texture_etc1';
             }
             //
+            this.astc = gl.getExtension('WEBGL_compressed_texture_astc');
+            if (this.astc) {
+                this.astc.name = 'WEBGL_compressed_texture_astc';
+            }
+            //
             if (egret.Capabilities._supportedCompressedTexture) {
                 egret.Capabilities._supportedCompressedTexture = egret.Capabilities._supportedCompressedTexture || {} as SupportedCompressedTexture;
                 egret.Capabilities._supportedCompressedTexture.pvrtc = !!this.pvrtc;
                 egret.Capabilities._supportedCompressedTexture.etc1 = !!this.etc1;
+                (egret.Capabilities._supportedCompressedTexture as any).astc = !!this.astc;
             } else {
                 (egret.Capabilities as any)['supportedCompressedTexture'] = egret.Capabilities._supportedCompressedTexture || {} as SupportedCompressedTexture;
                 (egret.Capabilities as any)['supportedCompressedTexture'].pvrtc = !!this.pvrtc;
                 (egret.Capabilities as any)['supportedCompressedTexture'].etc1 = !!this.etc1;
+                (egret.Capabilities as any)['supportedCompressedTexture'].astc = !!this.astc;
             }
             //
-            this._supportedCompressedTextureInfo = this._buildSupportedCompressedTextureInfo(/*this.context, compressedTextureExNames,*/[this.etc1, this.pvrtc]);
+            this._supportedCompressedTextureInfo = this._buildSupportedCompressedTextureInfo(/*this.context, compressedTextureExNames,*/[this.etc1, this.pvrtc, this.astc]);
         }
 
 

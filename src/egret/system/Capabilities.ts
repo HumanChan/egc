@@ -236,6 +236,7 @@ namespace egret {
     export interface SupportedCompressedTexture {
         pvrtc: boolean;
         etc1: boolean;
+        astc: boolean;
     }
 
     /**
