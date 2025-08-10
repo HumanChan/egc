@@ -365,7 +365,7 @@ namespace egret.web {
             if (isIOS && major === 14) {
                 this.astc = null;
             } else {
-                this.astc = gl.getExtension('WEBGL_compressed_texture_astc');
+                this.astc = gl.getExtension('WEBGL_compressed_texture_astc') || gl.getExtension('WEBKIT_WEBGL_compressed_texture_astc');
             }
             if (this.astc) {
                 this.astc.name = 'WEBGL_compressed_texture_astc';
@@ -384,6 +384,7 @@ namespace egret.web {
             }
             //
             this._supportedCompressedTextureInfo = this._buildSupportedCompressedTextureInfo(/*this.context, compressedTextureExNames,*/[this.etc1, this.pvrtc, this.astc]);
+            //
         }
 
 
@@ -682,7 +683,11 @@ namespace egret.web {
                 buffer.useOffset();
                 buffer.transform(1, 0, 0, -1, 0, destHeight + destY * 2);// 翻转
             } else if (!image.source && !image.webGLTexture) {
-                return;
+                // For compressed textures (no HTML source), create WebGL texture on demand
+                texture = this.getWebGLTexture(image);
+                if (!texture) {
+                    return;
+                }
             } else {
                 texture = this.getWebGLTexture(image);
             }

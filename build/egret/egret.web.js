@@ -6524,7 +6524,7 @@ var egret;
                     this.astc = null;
                 }
                 else {
-                    this.astc = gl.getExtension('WEBGL_compressed_texture_astc');
+                    this.astc = gl.getExtension('WEBGL_compressed_texture_astc') || gl.getExtension('WEBKIT_WEBGL_compressed_texture_astc');
                 }
                 if (this.astc) {
                     this.astc.name = 'WEBGL_compressed_texture_astc';
@@ -6544,6 +6544,12 @@ var egret;
                 }
                 //
                 this._supportedCompressedTextureInfo = this._buildSupportedCompressedTextureInfo(/*this.context, compressedTextureExNames,*/ [this.etc1, this.pvrtc, this.astc]);
+                // Debug summary
+                try {
+                    var astcEnumCount = this.astc ? Object.keys(this.astc).length : 0;
+                    egret.log("[GL-CTEX] support pvrtc=" + !!this.pvrtc + " etc1=" + !!this.etc1 + " astc=" + !!this.astc + " astcEnums=" + astcEnumCount);
+                }
+                catch (e) { }
             };
             WebGLRenderContext.prototype.handleContextLost = function () {
                 this.contextLost = true;
@@ -6678,6 +6684,10 @@ var egret;
                 var checkSupported = this.checkCompressedTextureInternalFormat(this._supportedCompressedTextureInfo, internalFormat);
                 if (!checkSupported) {
                     this.$debugLogCompressedTextureNotSupported(this._supportedCompressedTextureInfo, internalFormat);
+                    try {
+                        egret.log("[GL-CTEX] upload fail fmt=" + ('0x' + internalFormat.toString(16)) + " size=" + width + "x" + height + " bytes=" + (data ? data.byteLength : 0));
+                    }
+                    catch (e) { }
                     return this.defaultEmptyTexture;
                 }
                 ///
@@ -6698,6 +6708,10 @@ var egret;
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
                 gl.bindTexture(gl.TEXTURE_2D, null);
+                try {
+                    egret.log("[GL-CTEX] upload ok fmt=" + ('0x' + internalFormat.toString(16)) + " size=" + width + "x" + height + " bytes=" + (data ? data.byteLength : 0));
+                }
+                catch (e) { }
                 return texture;
             };
             /**
@@ -6817,7 +6831,11 @@ var egret;
                     buffer.transform(1, 0, 0, -1, 0, destHeight + destY * 2); // 翻转
                 }
                 else if (!image.source && !image.webGLTexture) {
-                    return;
+                    // For compressed textures (no HTML source), create WebGL texture on demand
+                    texture = this.getWebGLTexture(image);
+                    if (!texture) {
+                        return;
+                    }
                 }
                 else {
                     texture = this.getWebGLTexture(image);

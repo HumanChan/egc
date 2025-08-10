@@ -7,6 +7,7 @@ src/egret/**/**/*.js
 src/extension/**/*.js
 src/extension/**/**/*.js
 docs/cocos/
+test/
 
 tools/nodejs/buildTS.local
 *.local

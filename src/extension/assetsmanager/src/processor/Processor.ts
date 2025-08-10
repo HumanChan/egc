@@ -269,6 +269,9 @@ module RES.processor {
                 const bmp = new egret.BitmapData(null);
                 bmp.debugCompressedTextureURL = resource.root + resource.url;
                 bmp.format = 'astc';
+                // Ensure BitmapData has valid pixel dimensions for downstream sizing
+                (bmp as any).width = width;
+                (bmp as any).height = height;
                 const level: egret.CompressedTextureData = {
                     glInternalFormat: internalFormat,
                     width,

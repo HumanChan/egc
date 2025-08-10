@@ -1204,9 +1204,19 @@ var RES;
                     }
                     var internalFormat = astcExt[fmtName];
                     var bytes = new Uint8Array(buffer, 16); // payload after header
+                    // Debug: ASTC load parameters
+                    try {
+                        var url = resource.root + resource.url;
+                        egret.log("[AM-ASTC] load url=" + url + " block=" + key + " size=" + width + "x" + height + " payload=" + bytes.byteLength);
+                        egret.log("[AM-ASTC] format " + fmtName + " (" + ('0x' + internalFormat.toString(16)) + ")");
+                    }
+                    catch (e) { }
                     var bmp = new egret.BitmapData(null);
                     bmp.debugCompressedTextureURL = resource.root + resource.url;
                     bmp.format = 'astc';
+                    // Ensure BitmapData has valid pixel dimensions for downstream sizing
+                    bmp.width = width;
+                    bmp.height = height;
                     var level = {
                         glInternalFormat: internalFormat,
                         width: width,
@@ -1218,6 +1228,10 @@ var RES;
                     bmp.$setCompressed2dTextureData([level]);
                     var tex = new egret.Texture();
                     tex._setBitmapData(bmp);
+                    try {
+                        egret.log("[AM-ASTC] tex size=" + tex.textureWidth + "x" + tex.textureHeight);
+                    }
+                    catch (e) { }
                     return tex;
                 });
             },
