@@ -209,8 +209,79 @@ module RES.processor {
             if (!supported) {
                 throw new ResourceManagerError(2007);
             }
-            // Reuse generic KTX path
-            return KTXTextureProcessor.onLoadStart(host, resource);
+            // Native .astc parser (linear RGBA, 2D, level0 only)
+            return host.load(resource, 'bin').then((data: ArrayBuffer) => {
+                const buffer = data;
+                if (!buffer || buffer.byteLength < 16) {
+                    throw new ResourceManagerError(2003, resource.name, 'astc header too short');
+                }
+                const header = new Uint8Array(buffer, 0, 16);
+                // magic check 0x13, 0xAB, 0xA1, 0x5C
+                if (!(header[0] === 0x13 && header[1] === 0xAB && header[2] === 0xA1 && header[3] === 0x5C)) {
+                    throw new ResourceManagerError(2003, resource.name, 'invalid astc magic');
+                }
+                const blockdim_x = header[4];
+                const blockdim_y = header[5];
+                const blockdim_z = header[6];
+                if (blockdim_z !== 1) {
+                    throw new ResourceManagerError(2003, resource.name, 'astc z-dimension not supported');
+                }
+                const xsize = header[7] | (header[8] << 8) | (header[9] << 16);
+                const ysize = header[10] | (header[11] << 8) | (header[12] << 16);
+                const zsize = header[13] | (header[14] << 8) | (header[15] << 16);
+                if (zsize !== 1) {
+                    throw new ResourceManagerError(2003, resource.name, 'astc zsize must be 1');
+                }
+                const width = xsize;
+                const height = ysize;
+                if (width <= 0 || height <= 0) {
+                    throw new ResourceManagerError(2003, resource.name, 'invalid astc dimensions');
+                }
+                // map block dims to linear RGBA internalFormat constant name
+                const map: { [k: string]: string } = {
+                    '4x4': 'COMPRESSED_RGBA_ASTC_4x4_KHR',
+                    '5x4': 'COMPRESSED_RGBA_ASTC_5x4_KHR',
+                    '5x5': 'COMPRESSED_RGBA_ASTC_5x5_KHR',
+                    '6x5': 'COMPRESSED_RGBA_ASTC_6x5_KHR',
+                    '6x6': 'COMPRESSED_RGBA_ASTC_6x6_KHR',
+                    '8x5': 'COMPRESSED_RGBA_ASTC_8x5_KHR',
+                    '8x6': 'COMPRESSED_RGBA_ASTC_8x6_KHR',
+                    '8x8': 'COMPRESSED_RGBA_ASTC_8x8_KHR',
+                    '10x5': 'COMPRESSED_RGBA_ASTC_10x5_KHR',
+                    '10x6': 'COMPRESSED_RGBA_ASTC_10x6_KHR',
+                    '10x8': 'COMPRESSED_RGBA_ASTC_10x8_KHR',
+                    '10x10': 'COMPRESSED_RGBA_ASTC_10x10_KHR',
+                    '12x10': 'COMPRESSED_RGBA_ASTC_12x10_KHR',
+                    '12x12': 'COMPRESSED_RGBA_ASTC_12x12_KHR'
+                };
+                const key = `${blockdim_x}x${blockdim_y}`;
+                const fmtName = map[key];
+                if (!fmtName) {
+                    throw new ResourceManagerError(2003, resource.name, `unsupported astc block ${key}`);
+                }
+                const glctx = (egret as any).web && (egret as any).web.WebGLRenderContext && (egret as any).web.WebGLRenderContext.getInstance();
+                const astcExt = glctx && glctx.astc;
+                if (!astcExt || typeof astcExt[fmtName] !== 'number') {
+                    throw new ResourceManagerError(2003, resource.name, `internalFormat not supported: ${fmtName}`);
+                }
+                const internalFormat = astcExt[fmtName] as number;
+                const bytes = new Uint8Array(buffer, 16); // payload after header
+                const bmp = new egret.BitmapData(null);
+                bmp.debugCompressedTextureURL = resource.root + resource.url;
+                bmp.format = 'astc';
+                const level: egret.CompressedTextureData = {
+                    glInternalFormat: internalFormat,
+                    width,
+                    height,
+                    byteArray: bytes,
+                    face: 0,
+                    level: 0
+                } as egret.CompressedTextureData;
+                bmp.$setCompressed2dTextureData([level]);
+                const tex = new egret.Texture();
+                tex._setBitmapData(bmp);
+                return tex;
+            });
         },
         onRemoveStart(host, resource) {
             return KTXTextureProcessor.onRemoveStart(host, resource);
@@ -709,7 +780,8 @@ module RES.processor {
         "mergeJson": MergeJSONProcessor,
         "legacyResourceConfig": LegacyResourceConfigProcessor,
         "ktx": KTXTextureProcessor,
-        "astc.ktx": ASTCKTXProcessor,
+        // "astc.ktx": ASTCKTXProcessor, // deprecated: prefer native .astc via 'astc'
+        "astc": ASTCKTXProcessor,
         "etc1.ktx": ETC1KTXProcessor,
         "pvrtc.ktx": KTXTextureProcessor,
         "ttf": TTFProcessor

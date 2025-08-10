@@ -110,6 +110,9 @@ module RES {
             case "pvr":
                 type = ext;
                 break;
+            case "astc":
+                type = "astc";
+                break;
             case "ttf":
                 type = ResourceItem.TYPE_TTF;
             default:

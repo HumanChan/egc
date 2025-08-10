@@ -6454,7 +6454,8 @@ var egret;
                         info.supportedFormats.push([key, extension[key]]);
                     }
                     //
-                    if (true) {
+                    // Debug logging guarded by engine debug flag if available
+                    if (egret.DEBUG) {
                         if (info.supportedFormats.length === 0) {
                             console.error('buildSupportedCompressedTextureInfo failed = ' + extension.name);
                         }
@@ -6505,18 +6506,44 @@ var egret;
                     this.etc1.name = 'WEBGL_compressed_texture_etc1';
                 }
                 //
+                // Guard for iOS 14 browsers, align with cocos behavior to avoid crash
+                var isIOS = false;
+                var major = 0;
+                try {
+                    var ua = navigator.userAgent || '';
+                    // Simple iOS detection
+                    isIOS = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document);
+                    // Extract major iOS version if possible
+                    var m = ua.match(/OS\s(\d+)_/);
+                    if (m) {
+                        major = parseInt(m[1], 10) || 0;
+                    }
+                }
+                catch (e) { }
+                if (isIOS && major === 14) {
+                    this.astc = null;
+                }
+                else {
+                    this.astc = gl.getExtension('WEBGL_compressed_texture_astc');
+                }
+                if (this.astc) {
+                    this.astc.name = 'WEBGL_compressed_texture_astc';
+                }
+                //
                 if (egret.Capabilities._supportedCompressedTexture) {
                     egret.Capabilities._supportedCompressedTexture = egret.Capabilities._supportedCompressedTexture || {};
                     egret.Capabilities._supportedCompressedTexture.pvrtc = !!this.pvrtc;
                     egret.Capabilities._supportedCompressedTexture.etc1 = !!this.etc1;
+                    egret.Capabilities._supportedCompressedTexture.astc = !!this.astc;
                 }
                 else {
                     egret.Capabilities['supportedCompressedTexture'] = egret.Capabilities._supportedCompressedTexture || {};
                     egret.Capabilities['supportedCompressedTexture'].pvrtc = !!this.pvrtc;
                     egret.Capabilities['supportedCompressedTexture'].etc1 = !!this.etc1;
+                    egret.Capabilities['supportedCompressedTexture'].astc = !!this.astc;
                 }
                 //
-                this._supportedCompressedTextureInfo = this._buildSupportedCompressedTextureInfo(/*this.context, compressedTextureExNames,*/ [this.etc1, this.pvrtc]);
+                this._supportedCompressedTextureInfo = this._buildSupportedCompressedTextureInfo(/*this.context, compressedTextureExNames,*/ [this.etc1, this.pvrtc, this.astc]);
             };
             WebGLRenderContext.prototype.handleContextLost = function () {
                 this.contextLost = true;

@@ -351,7 +351,22 @@ namespace egret.web {
                 this.etc1.name = 'WEBGL_compressed_texture_etc1';
             }
             //
-            this.astc = gl.getExtension('WEBGL_compressed_texture_astc');
+            // Guard for iOS 14 browsers, align with cocos behavior to avoid crash
+            let isIOS = false;
+            let major = 0;
+            try {
+                const ua = navigator.userAgent || '';
+                // Simple iOS detection
+                isIOS = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document);
+                // Extract major iOS version if possible
+                const m = ua.match(/OS\s(\d+)_/);
+                if (m) { major = parseInt(m[1], 10) || 0; }
+            } catch (e) { /* ignore */ }
+            if (isIOS && major === 14) {
+                this.astc = null;
+            } else {
+                this.astc = gl.getExtension('WEBGL_compressed_texture_astc');
+            }
             if (this.astc) {
                 this.astc.name = 'WEBGL_compressed_texture_astc';
             }
